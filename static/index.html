@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI 智能商品筛选工作台</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="ambient-grid" aria-hidden="true"></div>
+    <div class="particle-field" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="brand-lockup">
+          <div class="brand-mark">AI</div>
+          <div>
+            <p class="eyebrow">AI Product Filtering Copilot</p>
+            <h1>AI 智能商品筛选工作台</h1>
+            <p class="headline-copy">让模型像研究员一样理解闲鱼商品、语义意图和隐含风险。</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="historyButton" type="button" class="state-button">历史任务</button>
+          <button id="stateButton" type="button" class="state-button">
+            <span id="stateDot" class="state-dot"></span>
+            <span>登录态</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="workspace" id="workspacePanel">
+        <form id="searchForm" class="glass-panel search-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Intent Console</p>
+              <h2>筛选意图</h2>
+            </div>
+            <span class="live-pill">Semantic Router</span>
+          </div>
+
+          <label class="field field-strong">
+            <span>搜索关键词</span>
+            <input
+              id="keyword"
+              name="keyword"
+              required
+              value="三角洲主板被封主板"
+              autocomplete="off"
+              placeholder="例如：三角洲 主板 被封"
+            />
+          </label>
+
+          <label class="field">
+            <span>AI 意图描述</span>
+            <textarea id="requirement" name="requirement" required rows="5">我要找明确说明三角洲账号/主板被封、可用于换主板或维修参考的信息，不要普通主板出售。</textarea>
+          </label>
+
+          <div class="filter-grid">
+            <label class="field">
+              <span>读取页数</span>
+              <input id="maxPages" type="number" min="1" max="5" value="2" />
+            </label>
+            <label class="field">
+              <span>最多分析</span>
+              <input id="maxItems" type="number" min="1" max="100" value="30" />
+            </label>
+          </div>
+
+          <section class="semantic-box">
+            <div class="section-title">
+              <span>高级语义设置</span>
+              <span class="section-meta">可解释匹配</span>
+            </div>
+            <div class="toggle-list">
+              <label><input type="checkbox" checked /> 识别标题暗语与卖家委婉描述</label>
+              <label><input type="checkbox" checked /> 排除普通出售、配件和无关维修贴</label>
+              <label><input type="checkbox" checked /> 提取封禁、故障、维修、换板信号</label>
+            </div>
+          </section>
+
+          <label class="field">
+            <span>Prompt 输入区</span>
+            <textarea id="promptHint" rows="4" placeholder="给 Agent 追加筛选偏好，例如：优先分析描述里出现账号封禁、主板码、三角洲行动等线索的商品。"></textarea>
+          </label>
+
+          <div class="run-actions">
+            <button id="submitBtn" type="submit" class="primary-action">
+              <span>启动 AI 筛选</span>
+            </button>
+            <button id="stopBtn" type="button" class="stop-action" disabled>停止</button>
+          </div>
+        </form>
+
+        <aside class="glass-panel agent-panel" id="progressPanel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Agent Runtime</p>
+              <h2 id="progressTitle">等待启动</h2>
+            </div>
+            <span id="progressStage" class="stage-pill">Idle</span>
+          </div>
+
+          <div class="agent-orb" aria-hidden="true">
+            <span></span>
+          </div>
+
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+
+          <dl class="status-grid">
+            <div>
+              <dt>模型状态</dt>
+              <dd id="modelStatus">Standby</dd>
+            </div>
+            <div>
+              <dt>推理进度</dt>
+              <dd id="progressItem">-</dd>
+            </div>
+            <div>
+              <dt>当前页码</dt>
+              <dd id="progressPage">-</dd>
+            </div>
+            <div>
+              <dt>当前分析商品</dt>
+              <dd id="progressItemTitle">-</dd>
+            </div>
+          </dl>
+
+          <section class="reasoning-timeline">
+            <div class="section-title">
+              <span>Reasoning Timeline</span>
+              <span id="tokenUsage">0 tokens</span>
+            </div>
+            <ol id="timelineList">
+              <li class="active">等待用户提交任务</li>
+              <li>搜索候选商品</li>
+              <li>抽取商品语义信号</li>
+              <li>生成匹配结论与置信度</li>
+            </ol>
+          </section>
+
+          <div class="semantic-status">
+            <span>Semantic Analysis</span>
+            <strong id="semanticStatus">Idle</strong>
+          </div>
+        </aside>
+      </section>
+
+      <button id="toggleWorkspaceBtn" type="button" class="collapse-toggle" hidden>
+        展开筛选设置
+      </button>
+
+      <section class="summary-bar glass-panel" id="summaryBar" hidden>
+        <div>
+          <strong id="matchedCount">0</strong>
+          <span>AI 匹配</span>
+        </div>
+        <div>
+          <strong id="candidateCount">0</strong>
+          <span>未匹配</span>
+        </div>
+        <div>
+          <strong id="analyzedCount">0</strong>
+          <span>已推理</span>
+        </div>
+      </section>
+
+      <section id="messageArea" class="message-area" hidden></section>
+
+      <section class="result-toolbar" id="resultToolbar" hidden>
+        <div>
+          <p class="eyebrow">Result Stream</p>
+          <h2 id="resultTitle">AI 匹配结果流</h2>
+          <p id="resultSubtitle">展示模型判断后的商品、语义匹配分数和分析理由。</p>
+        </div>
+        <div class="segmented-control">
+          <button id="matchedTab" type="button" class="active">匹配</button>
+          <button id="candidateTab" type="button">未匹配</button>
+        </div>
+      </section>
+
+      <section id="results" class="results"></section>
+    </main>
+
+    <dialog id="stateDialog" class="state-dialog">
+      <form method="dialog" class="dialog-shell">
+        <header class="dialog-header">
+          <div>
+            <h2>登录态管理</h2>
+            <p id="stateStatus">正在检查登录态...</p>
+          </div>
+          <button id="closeStateDialog" type="submit" class="icon-button" aria-label="关闭">×</button>
+        </header>
+
+        <div class="state-tools">
+          <label class="field file-picker">
+            <span>选择 JSON 文件</span>
+            <input id="stateFile" type="file" accept=".json,application/json" />
+          </label>
+          <label class="field">
+            <span>或粘贴登录态 JSON</span>
+            <textarea id="stateJson" rows="8" placeholder="把导出的 cookies/storage JSON 粘贴到这里"></textarea>
+          </label>
+        </div>
+
+        <footer class="dialog-actions">
+          <button id="deleteStateBtn" type="button" class="ghost-button">清除</button>
+          <button id="saveStateBtn" type="button">保存登录态</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="historyDialog" class="state-dialog">
+      <form method="dialog" class="dialog-shell">
+        <header class="dialog-header">
+          <div>
+            <h2>历史任务</h2>
+            <p>点击任务可重新查看当时的匹配和候选结果。</p>
+          </div>
+          <button type="submit" class="icon-button" aria-label="关闭">×</button>
+        </header>
+        <div id="historyList" class="history-list"></div>
+      </form>
+    </dialog>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
